@@ -1,0 +1,57 @@
+version: "3.8"
+
+# Two-tier WordPress + MySQL stack
+# Environment variables are loaded from the .env file
+
+services:
+
+  # ----------------------------
+  # MySQL Database Service
+  # ----------------------------
+  mysql:
+    image: mysql:8
+    container_name: wordpress-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      # Map MySQL data directory to the EBS-mounted path on the host
+      - /mnt/mysql-data:/var/lib/mysql
+    networks:
+      - wp-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------
+  # WordPress Application Service
+  # ----------------------------
+  wordpress:
+    image: wordpress:latest
+    container_name: wordpress-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    environment:
+      WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+    networks:
+      - wp-network
+
+# ----------------------------
+# Shared Network
+# Both containers communicate over this internal bridge network
+# ----------------------------
+networks:
+  wp-network:
+    driver: bridge
