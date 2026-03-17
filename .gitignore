@@ -1,9 +1,2 @@
-# Never commit real secrets to version control
 .env
-
-# Ignore local backup files
-/tmp/db-backups/
-
-# OS files
-.DS_Store
-Thumbs.db
+*.pem
